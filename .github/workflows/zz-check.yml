@@ -1,0 +1,21 @@
+name: zz-check
+on: push
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 5
+      - name: Tree under test
+        run: git log -3 --format='%H %T %s'
+      - name: Setup Project
+        uses: ./.github/actions/setup
+      - name: ubo tests
+        run: xvfb-run --auto-servernum npm run test -- unit --maxWorkers=50% '--testPathPattern=src/unsafe-eval|createUboSyncFunctionWGSL' --verbose
+        env:
+          NODE_ENV: production
+      - name: types
+        if: ${{ success() || failure() }}
+        run: npm run test -- lint types
